@@ -1,0 +1,20 @@
+{
+  "name": "pulsetrace-backend",
+  "version": "1.0.0",
+  "description": "PulseTrace AI Distributed Log Analyzer — Pure Node.js Streaming, ML Anomaly Detection & AI RCA Backend",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "bench:throughput": "node benchmarks/throughput1mTest.js",
+    "bench:f1": "node benchmarks/f1Validation.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "kafkajs": "^2.2.4",
+    "ws": "^8.18.0"
+  }
+}
