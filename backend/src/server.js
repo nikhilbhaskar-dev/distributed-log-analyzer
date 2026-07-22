@@ -9,6 +9,7 @@ import { TelemetryWebSocketHub } from './api/wsTelemetry.js'
 import { ServiceLogSimulator } from './streaming/serviceSimulator.js'
 import { KafkaLogProducer } from './streaming/kafkaProducer.js'
 import { KafkaLogConsumer } from './streaming/kafkaConsumer.js'
+import { WindowAggregator } from './analytics/windowAggregator.js'
 
 const app = express()
 app.use(cors())
@@ -23,6 +24,10 @@ const producer = new KafkaLogProducer({
   topic: settings.KAFKA_TOPIC,
   connectTimeoutMs: settings.KAFKA_CONNECT_TIMEOUT_MS,
 })
+const aggregator = new WindowAggregator(
+  settings.WINDOW_SIZE_MS / 1000,
+  settings.HISTORY_WINDOW_COUNT,
+)
 const recentLogs = []
 
 const consumer = new KafkaLogConsumer({
@@ -30,6 +35,7 @@ const consumer = new KafkaLogConsumer({
   topic: settings.KAFKA_TOPIC,
   groupId: settings.KAFKA_CONSUMER_GROUP,
   onBatch: async (events) => {
+    aggregator.ingestBatch(events)
     const tail = events.slice(-80)
     recentLogs.push(...tail)
     if (recentLogs.length > settings.RECENT_LOGS_BUFFER_SIZE) {
@@ -52,9 +58,9 @@ wsHub.getInitialSnapshot = () => ({
   type: 'snapshot',
   stream_mode: producer.mode,
   scenario: simulator.scenario,
-  metrics: null,
-  history: [],
-  services: {},
+  metrics: aggregator.latestSnapshot,
+  history: aggregator.history.slice(-60),
+  services: aggregator.latestSnapshot?.services || {},
   incidents: [],
   recent_logs: recentLogs.slice(-100),
 })
@@ -69,6 +75,20 @@ async function start() {
     const events = simulator.generateBatch(batchSize)
     producer.publishBatch(events)
   }, 250)
+
+  setInterval(() => {
+    const snapshot = aggregator.flushWindow()
+    wsHub.broadcast({
+      type: 'telemetry',
+      stream_mode: producer.mode,
+      scenario: simulator.scenario,
+      metrics: snapshot,
+      history: aggregator.history.slice(-60),
+      services: snapshot.services,
+      incidents: [],
+      recent_logs: recentLogs.slice(-80),
+    })
+  }, settings.WINDOW_SIZE_MS)
 
   server.listen(settings.PORT, () => {
     console.log(
