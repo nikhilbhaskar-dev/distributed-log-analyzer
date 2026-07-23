@@ -7,6 +7,12 @@ frontend/.vite/
 npm-debug.log*
 *.log
 
+# Python ML
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
 # Environment variables
 .env
 .env.local
