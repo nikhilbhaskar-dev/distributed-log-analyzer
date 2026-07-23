@@ -8,7 +8,7 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "bench:throughput": "node benchmarks/throughput1mTest.js",
-    "bench:f1": "node benchmarks/f1Validation.js"
+    "bench:f1": "python3 benchmarks/f1_validation.py"
   },
   "dependencies": {
     "cors": "^2.8.5",
